@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анкета Дизайна Интерьера</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .progress-bar {
+            background: rgba(255,255,255,0.2);
+            height: 8px;
+            border-radius: 4px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: white;
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question {
+            margin-bottom: 30px;
+        }
+
+        .question label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .question input[type="text"],
+        .question input[type="number"],
+        .question textarea,
+        .question select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .question input:focus,
+        .question textarea:focus,
+        .question select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .question textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .radio-group,
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .radio-option,
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .radio-option:hover,
+        .checkbox-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .radio-option input,
+        .checkbox-option input {
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        /* Image Gallery Styles */
+        .image-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .image-item {
+            position: relative;
+            cursor: pointer;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 3px solid transparent;
+            transition: all 0.3s;
+            aspect-ratio: 1;
+        }
+
+        .image-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .image-item.selected {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.3);
+        }
+
+        .image-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .image-item .checkmark {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            background: #667eea;
+            border-radius: 50%;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .image-item.selected .checkmark {
+            display: flex;
+        }
+
+        .selection-counter {
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #d0d0d0;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .welcome-content {
+            text-align: center;
+        }
+
+        .welcome-content h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 20px;
+        }
+
+        .welcome-content ul {
+            text-align: left;
+            max-width: 500px;
+            margin: 30px auto;
+            line-height: 2;
+        }
+
+        .welcome-content li {
+            margin-bottom: 10px;
+        }
+
+        .summary {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .summary-item {
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .summary-item:last-child {
+            border-bottom: none;
+        }
+
+        .summary-label {
+            font-weight: 600;
+            color: #666;
+        }
+
+        .summary-value {
+            color: #333;
+            margin-top: 5px;
+        }
+
+        .selected-images-preview {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .selected-images-preview img {
+            width: 100%;
+            height: 100px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px;
+            }
+
+            .header {
+                padding: 30px 20px;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .image-gallery {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 Дизайн Интерьера</h1>
+            <p>Анкета для создания идеального пространства</p>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="content">
+            <!-- Welcome Page -->
+            <div class="page active" id="page0">
+                <div class="welcome-content">
+                    <h2>Добро пожаловать!</h2>
+                    <p>Эта анкета поможет нам создать дизайн интерьера вашей мечты. Вопросы адаптируются на основе ваших ответов.</p>
+                    <ul>
+                        <li>📝 Отвечайте на вопросы последовательно</li>
+                        <li>↩️ Вы можете вернуться и изменить ответы</li>
+                        <li>🎯 Вопросы подстраиваются под ваши ответы</li>
+                        <li>🖼️ Выберите понравившиеся интерьеры</li>
+                        <li>📄 В конце можно скачать PDF с ответами</li>
+                    </ul>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-primary" onclick="nextPage()">Начать</button>
+                </div>
+            </div>
+
+            <!-- Page 1: Basic Info -->
+            <div class="page" id="page1">
+                <div class="question">
+                    <label for="name">Как вас зовут?</label>
+                    <input type="text" id="name" placeholder="Введите ваше имя">
+                </div>
+                <div class="question">
+                    <label for="email">Email для связи</label>
+                    <input type="text" id="email" placeholder="example@email.com">
+                </div>
+                <div class="question">
+                    <label for="phone">Телефон</label>
+                    <input type="text" id="phone" placeholder="+7 (xxx) xxx-xx-xx">
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 2: Project Type -->
+            <div class="page" id="page2">
+                <div class="question">
+                    <label>Тип помещения</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="roomType" value="Квартира">
+                            Квартира
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="roomType" value="Дом">
+                            Дом
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="roomType" value="Офис">
+                            Офис
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="roomType" value="Коммерческое помещение">
+                            Коммерческое помещение
+                        </label>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 3: Area -->
+            <div class="page" id="page3">
+                <div class="question">
+                    <label for="area">Площадь помещения (м²)</label>
+                    <input type="number" id="area" placeholder="Например: 50">
+                </div>
+                <div class="question">
+                    <label for="rooms">Количество комнат</label>
+                    <input type="number" id="rooms" placeholder="Например: 3">
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 4: Style -->
+            <div class="page" id="page4">
+                <div class="question">
+                    <label>Предпочитаемый стиль</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="style" value="Современный">
+                            Современный
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="style" value="Минимализм">
+                            Минимализм
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="style" value="Классический">
+                            Классический
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="style" value="Скандинавский">
+                            Скандинавский
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="style" value="Лофт">
+                            Лофт
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="style" value="Эко-стиль">
+                            Эко-стиль
+                        </label>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 5: Colors -->
+            <div class="page" id="page5">
+                <div class="question">
+                    <label>Предпочитаемые цвета</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="colors" value="Белый">
+                            Белый
+                        </label>
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="colors" value="Серый">
+                            Серый
+                        </label>
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="colors" value="Бежевый">
+                            Бежевый
+                        </label>
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="colors" value="Синий">
+                            Синий
+                        </label>
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="colors" value="Зеленый">
+                            Зеленый
+                        </label>
+                        <label class="checkbox-option">
+                            <input type="checkbox" name="colors" value="Коричневый">
+                            Коричневый
+                        </label>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 6: Image Selection -->
+            <div class="page" id="page6">
+                <div class="question">
+                    <label>Выберите понравившиеся интерьеры</label>
+                    <p style="color: #666; margin-bottom: 15px;">Нажмите на изображения, чтобы выбрать их</p>
+                    <div class="selection-counter">
+                        Выбрано: <span id="selectedCount">0</span>
+                    </div>
+                    <div class="image-gallery" id="imageGallery">
+                        <!-- Images will be generated here -->
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 7: Budget -->
+            <div class="page" id="page7">
+                <div class="question">
+                    <label>Бюджет проекта</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="budget" value="До 500 000 ₽">
+                            До 500 000 ₽
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="budget" value="500 000 - 1 000 000 ₽">
+                            500 000 - 1 000 000 ₽
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="budget" value="1 000 000 - 2 000 000 ₽">
+                            1 000 000 - 2 000 000 ₽
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="budget" value="Более 2 000 000 ₽">
+                            Более 2 000 000 ₽
+                        </label>
+                    </div>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Далее</button>
+                </div>
+            </div>
+
+            <!-- Page 8: Additional Info -->
+            <div class="page" id="page8">
+                <div class="question">
+                    <label for="additional">Дополнительные пожелания</label>
+                    <textarea id="additional" placeholder="Расскажите о любых дополнительных требованиях или пожеланиях..."></textarea>
+                </div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="nextPage()">Завершить</button>
+                </div>
+            </div>
+
+            <!-- Summary Page -->
+            <div class="page" id="page9">
+                <div class="welcome-content">
+                    <h2>✅ Спасибо за заполнение анкеты!</h2>
+                    <p>Ваши ответы сохранены. Вы можете скачать их в формате PDF.</p>
+                </div>
+                <div class="summary" id="summary"></div>
+                <div class="buttons">
+                    <button class="btn btn-secondary" onclick="prevPage()">Назад</button>
+                    <button class="btn btn-primary" onclick="downloadPDF()">📄 Скачать PDF</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPage = 0;
+        const totalPages = 10;
+        const selectedImages = new Set();
+
+        // Sample interior images (using placeholder service)
+        const interiorImages = [
+            'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1615873968403-89e068629265?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1616047006789-b7af5afb8c20?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1616137466211-f939a420be84?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1615529328331-f8917597711f?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1615971677499-5467cbab01c0?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=400&fit=crop'
+        ];
+
+        // Initialize image gallery
+        function initImageGallery() {
+            const gallery = document.getElementById('imageGallery');
+            gallery.innerHTML = '';
+
+            interiorImages.forEach((url, index) => {
+                const div = document.createElement('div');
+                div.className = 'image-item';
+                div.dataset.index = index;
+                div.innerHTML = `
+                    <img src="${url}" alt="Интерьер ${index + 1}">
+                    <div class="checkmark">✓</div>
+                `;
+                div.onclick = () => toggleImageSelection(index, div);
+                gallery.appendChild(div);
+            });
+        }
+
+        function toggleImageSelection(index, element) {
+            if (selectedImages.has(index)) {
+                selectedImages.delete(index);
+                element.classList.remove('selected');
+            } else {
+                selectedImages.add(index);
+                element.classList.add('selected');
+            }
+            document.getElementById('selectedCount').textContent = selectedImages.size;
+        }
+
+        function updateProgress() {
+            const progress = (currentPage / (totalPages - 1)) * 100;
+            document.getElementById('progressBar').style.width = progress + '%';
+        }
+
+        function showPage(pageNum) {
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            document.getElementById('page' + pageNum).classList.add('active');
+            currentPage = pageNum;
+            updateProgress();
+            window.scrollTo(0, 0);
+        }
+
+        function nextPage() {
+            if (currentPage === 8) {
+                generateSummary();
+            }
+            if (currentPage < totalPages - 1) {
+                showPage(currentPage + 1);
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 0) {
+                showPage(currentPage - 1);
+            }
+        }
+
+        function getFormData() {
+            const data = {
+                name: document.getElementById('name')?.value || '',
+                email: document.getElementById('email')?.value || '',
+                phone: document.getElementById('phone')?.value || '',
+                roomType: document.querySelector('input[name="roomType"]:checked')?.value || '',
+                area: document.getElementById('area')?.value || '',
+                rooms: document.getElementById('rooms')?.value || '',
+                style: document.querySelector('input[name="style"]:checked')?.value || '',
+                colors: Array.from(document.querySelectorAll('input[name="colors"]:checked')).map(el => el.value),
+                selectedImages: Array.from(selectedImages),
+                budget: document.querySelector('input[name="budget"]:checked')?.value || '',
+                additional: document.getElementById('additional')?.value || ''
+            };
+            return data;
+        }
+
+        function generateSummary() {
+            const data = getFormData();
+            const summary = document.getElementById('summary');
+
+            let html = '<h3>Ваши ответы:</h3>';
+
+            if (data.name) {
+                html += `<div class="summary-item"><div class="summary-label">Имя:</div><div class="summary-value">${data.name}</div></div>`;
+            }
+            if (data.email) {
+                html += `<div class="summary-item"><div class="summary-label">Email:</div><div class="summary-value">${data.email}</div></div>`;
+            }
+            if (data.phone) {
+                html += `<div class="summary-item"><div class="summary-label">Телефон:</div><div class="summary-value">${data.phone}</div></div>`;
+            }
+            if (data.roomType) {
+                html += `<div class="summary-item"><div class="summary-label">Тип помещения:</div><div class="summary-value">${data.roomType}</div></div>`;
+            }
+            if (data.area) {
+                html += `<div class="summary-item"><div class="summary-label">Площадь:</div><div class="summary-value">${data.area} м²</div></div>`;
+            }
+            if (data.rooms) {
+                html += `<div class="summary-item"><div class="summary-label">Количество комнат:</div><div class="summary-value">${data.rooms}</div></div>`;
+            }
+            if (data.style) {
+                html += `<div class="summary-item"><div class="summary-label">Стиль:</div><div class="summary-value">${data.style}</div></div>`;
+            }
+            if (data.colors.length > 0) {
+                html += `<div class="summary-item"><div class="summary-label">Цвета:</div><div class="summary-value">${data.colors.join(', ')}</div></div>`;
+            }
+            if (data.selectedImages.length > 0) {
+                html += `<div class="summary-item"><div class="summary-label">Выбранные интерьеры (${data.selectedImages.length}):</div>`;
+                html += '<div class="selected-images-preview">';
+                data.selectedImages.forEach(index => {
+                    html += `<img src="${interiorImages[index]}" alt="Интерьер ${index + 1}">`;
+                });
+                html += '</div></div>';
+            }
+            if (data.budget) {
+                html += `<div class="summary-item"><div class="summary-label">Бюджет:</div><div class="summary-value">${data.budget}</div></div>`;
+            }
+            if (data.additional) {
+                html += `<div class="summary-item"><div class="summary-label">Дополнительно:</div><div class="summary-value">${data.additional}</div></div>`;
+            }
+
+            summary.innerHTML = html;
+        }
+
+        async function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            const data = getFormData();
+
+            // Set font
+            doc.setFont('helvetica');
+
+            // Title
+            doc.setFontSize(20);
+            doc.setTextColor(102, 126, 234);
+            doc.text('Анкета Дизайна Интерьера', 105, 20, { align: 'center' });
+
+            // Date
+            doc.setFontSize(10);
+            doc.setTextColor(100);
+            doc.text(`Дата: ${new Date().toLocaleDateString('ru-RU')}`, 105, 28, { align: 'center' });
+
+            let y = 45;
+            const lineHeight = 8;
+            const leftMargin = 20;
+            const maxWidth = 170;
+
+            doc.setFontSize(12);
+            doc.setTextColor(0);
+
+            // Function to add text with wrapping
+            function addText(label, value, isBold = false) {
+                if (!value || (Array.isArray(value) && value.length === 0)) return;
+
+                if (y > 270) {
+                    doc.addPage();
+                    y = 20;
+                }
+
+                if (isBold) doc.setFont('helvetica', 'bold');
+                else doc.setFont('helvetica', 'normal');
+
+                doc.text(label, leftMargin, y);
+                y += lineHeight;
+
+                doc.setFont('helvetica', 'normal');
+                const valueStr = Array.isArray(value) ? value.join(', ') : String(value);
+                const lines = doc.splitTextToSize(valueStr, maxWidth);
+                lines.forEach(line => {
+                    if (y > 270) {
+                        doc.addPage();
+                        y = 20;
+                    }
+                    doc.text(line, leftMargin + 5, y);
+                    y += lineHeight;
+                });
+                y += 3;
+            }
+
+            // Add all data
+            addText('Имя:', data.name, true);
+            addText('Email:', data.email, true);
+            addText('Телефон:', data.phone, true);
+            addText('Тип помещения:', data.roomType, true);
+            addText('Площадь:', data.area ? `${data.area} м²` : '', true);
+            addText('Количество комнат:', data.rooms, true);
+            addText('Предпочитаемый стиль:', data.style, true);
+            addText('Предпочитаемые цвета:', data.colors, true);
+            addText('Выбрано интерьеров:', data.selectedImages.length > 0 ? `${data.selectedImages.length} шт.` : '', true);
+            addText('Бюджет:', data.budget, true);
+            addText('Дополнительные пожелания:', data.additional, true);
+
+            // Add images to PDF if selected
+            if (data.selectedImages.length > 0) {
+                y += 10;
+                if (y > 270) {
+                    doc.addPage();
+                    y = 20;
+                }
+
+                doc.setFont('helvetica', 'bold');
+                doc.setFontSize(14);
+                doc.text('Выбранные интерьеры:', leftMargin, y);
+                y += 10;
+
+                const imgWidth = 80;
+                const imgHeight = 60;
+                const imgsPerRow = 2;
+                let imgCol = 0;
+
+                for (let i = 0; i < data.selectedImages.length; i++) {
+                    const index = data.selectedImages[i];
+                    const imgUrl = interiorImages[index];
+
+                    if (y + imgHeight > 280) {
+                        doc.addPage();
+                        y = 20;
+                        imgCol = 0;
+                    }
+
+                    try {
+                        const x = leftMargin + (imgCol * (imgWidth + 10));
+
+                        // Add image number label
+                        doc.setFontSize(10);
+                        doc.setFont('helvetica', 'normal');
+                        doc.text(`Интерьер ${i + 1}`, x, y);
+
+                        // Note: Adding actual images from URLs requires CORS-enabled images
+                        // For production, you'd need to handle image loading properly
+                        doc.rect(x, y + 2, imgWidth, imgHeight);
+                        doc.setFontSize(8);
+                        doc.text('(Изображение)', x + imgWidth/2, y + imgHeight/2 + 5, { align: 'center' });
+
+                        imgCol++;
+                        if (imgCol >= imgsPerRow) {
+                            imgCol = 0;
+                            y += imgHeight + 15;
+                        }
+                    } catch (e) {
+                        console.error('Error adding image:', e);
+                    }
+                }
+            }
+
+            // Save PDF
+            const fileName = `Анкета_${data.name || 'Клиент'}_${new Date().getTime()}.pdf`;
+            doc.save(fileName);
+        }
+
+        // Initialize on load
+        window.onload = function() {
+            initImageGallery();
+            updateProgress();
+        };
+    </script>
+</body>
+</html>
