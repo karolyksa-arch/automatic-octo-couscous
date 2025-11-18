@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Анкета Дизайна Интерьера</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -139,7 +140,6 @@
             cursor: pointer;
         }
 
-        /* Image Gallery Styles */
         .image-gallery {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -308,6 +308,66 @@
             height: 100px;
             object-fit: cover;
             border-radius: 8px;
+        }
+
+        /* PDF Preview hidden element */
+        #pdfPreview {
+            position: absolute;
+            left: -9999px;
+            width: 794px;
+            background: white;
+            padding: 40px;
+            font-family: Arial, sans-serif;
+        }
+
+        .pdf-title {
+            text-align: center;
+            color: #667eea;
+            font-size: 24px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .pdf-date {
+            text-align: center;
+            color: #666;
+            font-size: 12px;
+            margin-bottom: 30px;
+        }
+
+        .pdf-section {
+            margin-bottom: 20px;
+        }
+
+        .pdf-label {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .pdf-value {
+            color: #555;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        .pdf-images {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .pdf-image-item {
+            text-align: center;
+        }
+
+        .pdf-image-item img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 5px;
         }
 
         @media (max-width: 600px) {
@@ -572,12 +632,16 @@
         </div>
     </div>
 
+    <!-- Hidden PDF Preview -->
+    <div id="pdfPreview"></div>
+
     <script>
         let currentPage = 0;
         const totalPages = 10;
         const selectedImages = new Set();
+        const loadedImages = {};
 
-        // Sample interior images (using placeholder service)
+        // Sample interior images
         const interiorImages = [
             'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=400&fit=crop',
             'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?w=400&h=400&fit=crop',
@@ -587,11 +651,23 @@
             'https://images.unsplash.com/photo-1615874959474-d609969a20ed?w=400&h=400&fit=crop',
             'https://images.unsplash.com/photo-1616137466211-f939a420be84?w=400&h=400&fit=crop',
             'https://images.unsplash.com/photo-1615529328331-f8917597711f?w=400&h=400&fit=crop',
-            'https://images.unsplash.com/photo-1616486029423-aaa4789e8c9a?w=400&h=400&fit=crop',
             'https://images.unsplash.com/photo-1598928506311-c55ded91a20c?w=400&h=400&fit=crop',
             'https://images.unsplash.com/photo-1615971677499-5467cbab01c0?w=400&h=400&fit=crop',
-            'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?w=400&h=400&fit=crop'
+            'https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=400&h=400&fit=crop',
+            'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=400&h=400&fit=crop'
         ];
+
+        // Preload images for PDF
+        function preloadImages() {
+            interiorImages.forEach((url, index) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = function() {
+                    loadedImages[index] = img;
+                };
+                img.src = url;
+            });
+        }
 
         // Initialize image gallery
         function initImageGallery() {
@@ -603,7 +679,7 @@
                 div.className = 'image-item';
                 div.dataset.index = index;
                 div.innerHTML = `
-                    <img src="${url}" alt="Интерьер ${index + 1}">
+                    <img src="${url}" alt="Интерьер ${index + 1}" crossorigin="anonymous">
                     <div class="checkmark">✓</div>
                 `;
                 div.onclick = () => toggleImageSelection(index, div);
@@ -703,7 +779,7 @@
                 html += `<div class="summary-item"><div class="summary-label">Выбранные интерьеры (${data.selectedImages.length}):</div>`;
                 html += '<div class="selected-images-preview">';
                 data.selectedImages.forEach(index => {
-                    html += `<img src="${interiorImages[index]}" alt="Интерьер ${index + 1}">`;
+                    html += `<img src="${interiorImages[index]}" alt="Интерьер ${index + 1}" crossorigin="anonymous">`;
                 });
                 html += '</div></div>';
             }
@@ -718,134 +794,107 @@
         }
 
         async function downloadPDF() {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF('p', 'mm', 'a4');
             const data = getFormData();
+            const pdfPreview = document.getElementById('pdfPreview');
+            
+            // Build PDF content
+            let html = `
+                <div class="pdf-title">Анкета Дизайна Интерьера</div>
+                <div class="pdf-date">Дата: ${new Date().toLocaleDateString('ru-RU')}</div>
+            `;
 
-            // Set font
-            doc.setFont('helvetica');
-
-            // Title
-            doc.setFontSize(20);
-            doc.setTextColor(102, 126, 234);
-            doc.text('Анкета Дизайна Интерьера', 105, 20, { align: 'center' });
-
-            // Date
-            doc.setFontSize(10);
-            doc.setTextColor(100);
-            doc.text(`Дата: ${new Date().toLocaleDateString('ru-RU')}`, 105, 28, { align: 'center' });
-
-            let y = 45;
-            const lineHeight = 8;
-            const leftMargin = 20;
-            const maxWidth = 170;
-
-            doc.setFontSize(12);
-            doc.setTextColor(0);
-
-            // Function to add text with wrapping
-            function addText(label, value, isBold = false) {
-                if (!value || (Array.isArray(value) && value.length === 0)) return;
-
-                if (y > 270) {
-                    doc.addPage();
-                    y = 20;
-                }
-
-                if (isBold) doc.setFont('helvetica', 'bold');
-                else doc.setFont('helvetica', 'normal');
-
-                doc.text(label, leftMargin, y);
-                y += lineHeight;
-
-                doc.setFont('helvetica', 'normal');
-                const valueStr = Array.isArray(value) ? value.join(', ') : String(value);
-                const lines = doc.splitTextToSize(valueStr, maxWidth);
-                lines.forEach(line => {
-                    if (y > 270) {
-                        doc.addPage();
-                        y = 20;
-                    }
-                    doc.text(line, leftMargin + 5, y);
-                    y += lineHeight;
-                });
-                y += 3;
+            if (data.name) {
+                html += `<div class="pdf-section"><div class="pdf-label">Имя:</div><div class="pdf-value">${data.name}</div></div>`;
+            }
+            if (data.email) {
+                html += `<div class="pdf-section"><div class="pdf-label">Email:</div><div class="pdf-value">${data.email}</div></div>`;
+            }
+            if (data.phone) {
+                html += `<div class="pdf-section"><div class="pdf-label">Телефон:</div><div class="pdf-value">${data.phone}</div></div>`;
+            }
+            if (data.roomType) {
+                html += `<div class="pdf-section"><div class="pdf-label">Тип помещения:</div><div class="pdf-value">${data.roomType}</div></div>`;
+            }
+            if (data.area) {
+                html += `<div class="pdf-section"><div class="pdf-label">Площадь помещения:</div><div class="pdf-value">${data.area} м²</div></div>`;
+            }
+            if (data.rooms) {
+                html += `<div class="pdf-section"><div class="pdf-label">Количество комнат:</div><div class="pdf-value">${data.rooms}</div></div>`;
+            }
+            if (data.style) {
+                html += `<div class="pdf-section"><div class="pdf-label">Предпочитаемый стиль:</div><div class="pdf-value">${data.style}</div></div>`;
+            }
+            if (data.colors.length > 0) {
+                html += `<div class="pdf-section"><div class="pdf-label">Предпочитаемые цвета:</div><div class="pdf-value">${data.colors.join(', ')}</div></div>`;
+            }
+            if (data.budget) {
+                html += `<div class="pdf-section"><div class="pdf-label">Бюджет проекта:</div><div class="pdf-value">${data.budget}</div></div>`;
+            }
+            if (data.additional) {
+                html += `<div class="pdf-section"><div class="pdf-label">Дополнительные пожелания:</div><div class="pdf-value">${data.additional}</div></div>`;
             }
 
-            // Add all data
-            addText('Имя:', data.name, true);
-            addText('Email:', data.email, true);
-            addText('Телефон:', data.phone, true);
-            addText('Тип помещения:', data.roomType, true);
-            addText('Площадь:', data.area ? `${data.area} м²` : '', true);
-            addText('Количество комнат:', data.rooms, true);
-            addText('Предпочитаемый стиль:', data.style, true);
-            addText('Предпочитаемые цвета:', data.colors, true);
-            addText('Выбрано интерьеров:', data.selectedImages.length > 0 ? `${data.selectedImages.length} шт.` : '', true);
-            addText('Бюджет:', data.budget, true);
-            addText('Дополнительные пожелания:', data.additional, true);
-
-            // Add images to PDF if selected
+            // Add selected images
             if (data.selectedImages.length > 0) {
-                y += 10;
-                if (y > 270) {
-                    doc.addPage();
-                    y = 20;
-                }
-
-                doc.setFont('helvetica', 'bold');
-                doc.setFontSize(14);
-                doc.text('Выбранные интерьеры:', leftMargin, y);
-                y += 10;
-
-                const imgWidth = 80;
-                const imgHeight = 60;
-                const imgsPerRow = 2;
-                let imgCol = 0;
-
-                for (let i = 0; i < data.selectedImages.length; i++) {
-                    const index = data.selectedImages[i];
-                    const imgUrl = interiorImages[index];
-
-                    if (y + imgHeight > 280) {
-                        doc.addPage();
-                        y = 20;
-                        imgCol = 0;
-                    }
-
-                    try {
-                        const x = leftMargin + (imgCol * (imgWidth + 10));
-
-                        // Add image number label
-                        doc.setFontSize(10);
-                        doc.setFont('helvetica', 'normal');
-                        doc.text(`Интерьер ${i + 1}`, x, y);
-
-                        // Note: Adding actual images from URLs requires CORS-enabled images
-                        // For production, you'd need to handle image loading properly
-                        doc.rect(x, y + 2, imgWidth, imgHeight);
-                        doc.setFontSize(8);
-                        doc.text('(Изображение)', x + imgWidth/2, y + imgHeight/2 + 5, { align: 'center' });
-
-                        imgCol++;
-                        if (imgCol >= imgsPerRow) {
-                            imgCol = 0;
-                            y += imgHeight + 15;
-                        }
-                    } catch (e) {
-                        console.error('Error adding image:', e);
-                    }
-                }
+                html += `<div class="pdf-section"><div class="pdf-label">Выбранные интерьеры (${data.selectedImages.length}):</div>`;
+                html += '<div class="pdf-images">';
+                data.selectedImages.forEach(index => {
+                    html += `
+                        <div class="pdf-image-item">
+                            <img src="${interiorImages[index]}" alt="Интерьер ${index + 1}" crossorigin="anonymous">
+                            <div>Интерьер ${index + 1}</div>
+                        </div>
+                    `;
+                });
+                html += '</div></div>';
             }
 
-            // Save PDF
-            const fileName = `Анкета_${data.name || 'Клиент'}_${new Date().getTime()}.pdf`;
-            doc.save(fileName);
+            pdfPreview.innerHTML = html;
+
+            // Wait for images to load
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Generate PDF from HTML using html2canvas
+            try {
+                const canvas = await html2canvas(pdfPreview, {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: true,
+                    backgroundColor: '#ffffff'
+                });
+
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+                
+                const imgWidth = 210; // A4 width in mm
+                const pageHeight = 297; // A4 height in mm
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                let heightLeft = imgHeight;
+                let position = 0;
+
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', 0, position, imgWidth, imgHeight);
+                    heightLeft -= pageHeight;
+                }
+
+                const fileName = `Anketa_${data.name || 'Client'}_${new Date().getTime()}.pdf`;
+                pdf.save(fileName);
+            } catch (error) {
+                console.error('Error generating PDF:', error);
+                alert('Ошибка при создании PDF. Попробуйте еще раз.');
+            }
         }
 
         // Initialize on load
         window.onload = function() {
             initImageGallery();
+            preloadImages();
             updateProgress();
         };
     </script>
